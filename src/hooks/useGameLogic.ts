@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
+import type { CardType } from "../types";
 
-export const useGameLogic = (cardValues) => {
-  const [cards, setCards] = useState([]);
-  const [flippedCards, setFlippedCards] = useState([]);
-  const [matchedCards, setMatchedCards] = useState([]);
-  const [score, setScore] = useState(0);
-  const [moves, setMoves] = useState(0);
-  const [isLocked, setIsLocked] = useState(false);
+export const useGameLogic = (cardValues: string[]) => {
+  const [cards, setCards] = useState<CardType[]>([]);
+  const [flippedCards, setFlippedCards] = useState<number[]>([]);
+  const [matchedCards, setMatchedCards] = useState<number[]>([]);
+  const [score, setScore] = useState<number>(0);
+  const [moves, setMoves] = useState<number>(0);
+  const [isLocked, setIsLocked] = useState<boolean>(false);
 
-  const shuffleArray = (array) => {
+  const shuffleArray = (array: string[]): string[] => {
     const shuffled = [...array];
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -18,10 +19,9 @@ export const useGameLogic = (cardValues) => {
   };
 
   const initializeGame = () => {
-    //shuffle the cards
-
     const shuffled = shuffleArray(cardValues);
-    const finalCards = shuffled.map((value, index) => ({
+
+    const finalCards: CardType[] = shuffled.map((value, index) => ({
       id: index,
       value,
       isFlipped: false,
@@ -29,19 +29,18 @@ export const useGameLogic = (cardValues) => {
     }));
 
     setCards(finalCards);
-    setIsLocked(false);
-    setMoves(0);
-    setScore(0);
-    setMatchedCards([]);
     setFlippedCards([]);
+    setMatchedCards([]);
+    setScore(0);
+    setMoves(0);
+    setIsLocked(false);
   };
 
   useEffect(() => {
     initializeGame();
   }, []);
 
-  const handleCardClick = (card) => {
-    //dont allow clicking if card is flipped or matched
+  const handleCardClick = (card: CardType) => {
     if (
       card.isFlipped ||
       card.isMatched ||
@@ -51,57 +50,49 @@ export const useGameLogic = (cardValues) => {
       return;
     }
 
-    //update the card flipped state
-    const newCards = cards.map((c) => {
-      if (c.id === card.id) {
-        return { ...c, isFlipped: true };
-      } else {
-        return c;
-      }
-    });
+    const newCards = cards.map((c) =>
+      c.id === card.id ? { ...c, isFlipped: true } : c,
+    );
+
     setCards(newCards);
 
     const newFlippedCards = [...flippedCards, card.id];
     setFlippedCards(newFlippedCards);
 
-    //check for match when 2 cards are flipped
-
     if (flippedCards.length === 1) {
       setIsLocked(true);
-      const firstCard = cards[flippedCards[0]];
+
+      const firstCard = cards.find((c) => c.id === flippedCards[0]);
+      if (!firstCard) return;
 
       if (firstCard.value === card.value) {
         setTimeout(() => {
           setMatchedCards((prev) => [...prev, firstCard.id, card.id]);
           setScore((prev) => prev + 1);
+
           setCards((prev) =>
-            prev.map((c) => {
-              if (c.id === card.id || c.id === firstCard.id) {
-                return { ...c, isMatched: true };
-              } else {
-                return c;
-              }
-            }),
+            prev.map((c) =>
+              c.id === firstCard.id || c.id === card.id
+                ? { ...c, isMatched: true }
+                : c,
+            ),
           );
 
           setFlippedCards([]);
           setIsLocked(false);
         }, 500);
       } else {
-        // flipp back card 1, and card2
-
         setTimeout(() => {
-          const flippedBackCard = newCards.map((c) => {
-            if (newFlippedCards.includes(c.id) || c.id === card.id) {
-              return { ...c, isFlipped: false };
-            } else {
-              return c;
-            }
-          });
+          setCards((prev) =>
+            prev.map((c) =>
+              c.id === firstCard.id || c.id === card.id
+                ? { ...c, isFlipped: false }
+                : c,
+            ),
+          );
 
-          setCards(flippedBackCard);
-          setIsLocked(false);
           setFlippedCards([]);
+          setIsLocked(false);
         }, 1000);
       }
 
